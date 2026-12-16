@@ -55,11 +55,11 @@ public class TransactionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(TransactionDTO model)
     {
-        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         Account userAccount = await _context.Accounts.FirstOrDefaultAsync(a=>a.Id == userId);
 
-        if (userAccount.Balance <= model.Amount)
+        if (userAccount!.Balance <= model.Amount)
         {
             ModelState.AddModelError("", "Insufficient Balance");
             return View(model);
@@ -68,7 +68,7 @@ public class TransactionsController : Controller
         if (model.ToAccount == User.FindFirstValue("Document") ||
            model.ToAccount == User.FindFirstValue("Email"))
         {
-            ModelState.AddModelError("", "Chave Inválida");
+            ModelState.AddModelError("", "Invalid Key");
             return View(model);
         }
 
@@ -79,7 +79,7 @@ public class TransactionsController : Controller
 
         if(receivingAccount == null)
         {
-            ModelState.AddModelError("", "Chave Inválida");
+            ModelState.AddModelError("", "Invalid Key");
             return View(model);
         }
 
@@ -87,7 +87,7 @@ public class TransactionsController : Controller
         {
             FromAccount = userId,
             ToAccount = receivingAccount.UserNavigation.Id,
-            Description = model.Description,
+            Description = model.Description ?? "",
             CreatedAt = DateTime.UtcNow,
             Amount = model.Amount
         };
@@ -112,8 +112,8 @@ public class TransactionsController : Controller
 
         var transaction = await _context.Transactions
         .AsNoTracking()
-        .Include(t=>t.FromAccountNavigation.UserNavigation.Document)
-        .Include(t=>t.ToAccountNavigation.UserNavigation.Document)
+        .Include(t=>t.FromAccountNavigation)
+        .Include(t=>t.ToAccountNavigation)
         .FirstOrDefaultAsync(t => 
         t.Id == id && (
         t.FromAccountNavigation.UserNavigation.Document == document ||
@@ -124,6 +124,17 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        return View(transaction);
+        var publicTransaction = new PublicTransactionDTO
+        {
+            Id = transaction.Id,
+            Amount = transaction.Amount,
+            Description = transaction.Description ?? "",
+            CreatedAt = transaction.CreatedAt,
+            Nature = transaction.FromAccount == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
+                ? TransactionType.Debit
+                : TransactionType.Credit
+        };
+
+        return View(publicTransaction);
     }
 }
