@@ -39,6 +39,7 @@ public class TransactionsController : Controller
                 ? TransactionType.Debit
                 : TransactionType.Credit
         })
+        .OrderByDescending(t => t.CreatedAt)
         .ToListAsync();
 
         return View(publicTransactions);
