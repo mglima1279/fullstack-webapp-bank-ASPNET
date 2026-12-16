@@ -5,6 +5,7 @@ using app_bank.Models.DTOs.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection.Metadata;
 using System.Security.Claims;
 
 namespace app_bank.Controllers;
@@ -103,9 +104,25 @@ public class TransactionsController : Controller
         return RedirectToAction("Details", new { id = transaction.Id });
     }
 
-    [HttpGet("/{id}")]
-    public IActionResult Details([FromRoute] int id)
+    [HttpGet]
+    public async Task<IActionResult> Details(int? id)
     {
-        return RedirectToAction("Index", "Home");
+        var document = User.FindFirstValue("Document");
+
+        var transaction = await _context.Transactions
+        .AsNoTracking()
+        .Include(t=>t.FromAccountNavigation.UserNavigation.Document)
+        .Include(t=>t.ToAccountNavigation.UserNavigation.Document)
+        .FirstOrDefaultAsync(t => 
+        t.Id == id && (
+        t.FromAccountNavigation.UserNavigation.Document == document ||
+        t.ToAccountNavigation.UserNavigation.Document == document));
+
+        if(transaction == null)
+        {
+            return NotFound();
+        }
+
+        return View(transaction);
     }
 }
