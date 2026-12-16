@@ -25,7 +25,7 @@ public class AuthController : Controller
     {
         if (User.Identity != null && User.Identity.IsAuthenticated)
         {
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "Transactions");
         }
         return View();
     }
@@ -63,7 +63,7 @@ public class AuthController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(claimsIdentity));
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Transactions");
     }
 
     [HttpGet]
@@ -130,7 +130,7 @@ public class AuthController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(claimsIdentity));
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Transactions");
     }
 
     public async Task<IActionResult> Logout()
