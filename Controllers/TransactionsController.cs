@@ -102,4 +102,10 @@ public class TransactionsController : Controller
 
         return RedirectToAction("Details", new { id = transaction.Id });
     }
+
+    [HttpGet("/{id}")]
+    public IActionResult Details([FromRoute] int id)
+    {
+        return RedirectToAction("Index", "Home");
+    }
 }
