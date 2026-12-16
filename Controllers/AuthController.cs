@@ -109,7 +109,7 @@ public class AuthController : Controller
 
         var NewAccount = new Account
         {
-            User = NewUser.Id,
+            UserNavigation = NewUser,
             Balance = 0
         };
 
