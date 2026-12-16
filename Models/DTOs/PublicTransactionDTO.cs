@@ -10,6 +10,6 @@ public class PublicTransactionDTO
     public TransactionType Nature { get; set; }
     public decimal Amount { get; set; }
     public string FormatedAmount => Amount.ToString("C", CultureInfo.GetCultureInfo("en-US"));
-    public string Description { get; set; } = null!;
+    public string? Description { get; set; }
     public DateTime CreatedAt { get; set; }
 }

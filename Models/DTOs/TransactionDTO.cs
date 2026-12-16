@@ -10,6 +10,5 @@ public class TransactionDTO
     [Required, Range(0.01, 99999999)]
     public decimal Amount { get; set; }
 
-    [Required]
-    public required string Description { get; set; } = null!;
+    public string? Description { get; set; }
 }
