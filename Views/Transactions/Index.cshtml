@@ -34,7 +34,7 @@
                 @Html.DisplayFor(model => item.Nature)
             </td>
             <td>
-                R$ @Html.DisplayFor(model => item.FormatedAmount)
+                @Html.DisplayFor(model => item.FormatedAmount)
             </td>
             <td>
                 <a asp-action="Details" asp-route-id="@item.Id">Details</a>

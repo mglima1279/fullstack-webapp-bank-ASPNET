@@ -24,6 +24,25 @@
             @Html.DisplayFor(model => model.Nature)
         </dd>
     </dl>
+        @if(Model.Nature == app_bank.Models.DTOs.Enums.TransactionType.Credit)
+        {
+            <dt class="col-sm-2">
+                From Account
+            </dt>
+            <dd class="col-sm-10">
+                @Model.FromAccount!.UserNavigation.Name
+            </dd>
+        }
+        else
+        {
+            <dt class="col-sm-2">
+                To Account
+            </dt>
+            <dd class="col-sm-10">
+                @Model.ToAccount!.UserNavigation.Name
+            </dd>
+        }
+    </dl>
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.FormatedAmount)
         </dt>

@@ -14,10 +14,12 @@ namespace app_bank.Controllers;
 public class TransactionsController : Controller
 {
     private readonly DbBankContext _context;
+    private readonly IHashService _hashService;
 
     public TransactionsController(DbBankContext context)
     {
         _context = context;
+        _hashService = new BCryptService();
     }
 
     [HttpGet]
@@ -57,9 +59,11 @@ public class TransactionsController : Controller
     {
         int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        Account userAccount = await _context.Accounts.FirstOrDefaultAsync(a=>a.Id == userId);
+        Account userAccount = await _context.Accounts
+            .Include(a => a.UserNavigation)
+            .FirstOrDefaultAsync(a=>a.Id == userId);
 
-        if (userAccount!.Balance <= model.Amount)
+        if (userAccount!.Balance < model.Amount)
         {
             ModelState.AddModelError("", "Insufficient Balance");
             return View(model);
@@ -69,6 +73,12 @@ public class TransactionsController : Controller
            model.ToAccount == User.FindFirstValue("Email"))
         {
             ModelState.AddModelError("", "Invalid Key");
+            return View(model);
+        }
+
+        if(!_hashService.HashMatch(model.Pin.ToString(), userAccount.UserNavigation.TransactionPinHash))
+        {
+            ModelState.AddModelError("", "Wrong Pin");
             return View(model);
         }
 
@@ -88,7 +98,7 @@ public class TransactionsController : Controller
             FromAccount = userId,
             ToAccount = receivingAccount.UserNavigation.Id,
             Description = model.Description ?? "",
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.Now,
             Amount = model.Amount
         };
 
@@ -108,18 +118,22 @@ public class TransactionsController : Controller
     [HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
-        var document = User.FindFirstValue("Document");
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        {
+            return Unauthorized();
+        }
 
         var transaction = await _context.Transactions
-        .AsNoTracking()
-        .Include(t=>t.FromAccountNavigation)
-        .Include(t=>t.ToAccountNavigation)
-        .FirstOrDefaultAsync(t => 
-        t.Id == id && (
-        t.FromAccountNavigation.UserNavigation.Document == document ||
-        t.ToAccountNavigation.UserNavigation.Document == document));
+            .AsNoTracking()
+            .Include(t => t.FromAccountNavigation)
+                .ThenInclude(a => a.UserNavigation)
+            .Include(t => t.ToAccountNavigation)
+                .ThenInclude(a => a.UserNavigation)
+            .FirstOrDefaultAsync(t =>
+                t.Id == id &&
+                (t.FromAccount == accountId || t.ToAccount == accountId));
 
-        if(transaction == null)
+        if (transaction == null)
         {
             return NotFound();
         }
@@ -127,10 +141,12 @@ public class TransactionsController : Controller
         var publicTransaction = new PublicTransactionDTO
         {
             Id = transaction.Id,
+            FromAccount = transaction.FromAccountNavigation,
+            ToAccount = transaction.ToAccountNavigation,
             Amount = transaction.Amount,
-            Description = transaction.Description ?? "",
+            Description = transaction.Description,
             CreatedAt = transaction.CreatedAt,
-            Nature = transaction.FromAccount == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
+            Nature = transaction.FromAccount == accountId
                 ? TransactionType.Debit
                 : TransactionType.Credit
         };
