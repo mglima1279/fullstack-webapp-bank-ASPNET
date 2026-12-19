@@ -11,4 +11,7 @@ public class TransactionDTO
     public decimal Amount { get; set; }
 
     public string? Description { get; set; }
+
+    [Required, DataType(DataType.Password)]
+    public int Pin {  get; set; }
 }

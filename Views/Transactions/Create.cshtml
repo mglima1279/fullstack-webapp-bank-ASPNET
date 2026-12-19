@@ -30,6 +30,12 @@
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="Pin" class="form-label">Pin</label>
+                <textarea asp-for="Pin" class="form-control" rows="3" placeholder="Write here..."></textarea>
+                <span asp-validation-for="Pin" class="text-danger"></span>
+            </div>
+
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">Transfer</button>
                 <a asp-action="Index" class="btn btn-secondary">Cancel</a>
