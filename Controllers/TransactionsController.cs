@@ -76,7 +76,7 @@ public class TransactionsController : Controller
             return View(model);
         }
 
-        if(!_hashService.HashMatch(model.Pin.ToString(), userAccount.UserNavigation.TransactionPinHash))
+        if(!_hashService.HashMatch(model.Pin, userAccount.UserNavigation.TransactionPinHash))
         {
             ModelState.AddModelError("", "Wrong Pin");
             return View(model);

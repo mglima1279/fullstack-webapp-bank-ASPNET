@@ -13,5 +13,5 @@ public class TransactionDTO
     public string? Description { get; set; }
 
     [Required, DataType(DataType.Password)]
-    public int Pin {  get; set; }
+    public required string Pin { get; set; }
 }
