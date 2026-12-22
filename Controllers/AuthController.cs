@@ -104,15 +104,7 @@ public class AuthController : Controller
         _context.Accounts.Add(NewAccount);
         await _context.SaveChangesAsync();
 
-        var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, NewUser.Id.ToString()),
-                new Claim(ClaimTypes.Name, NewUser.Name),
-                new Claim("Document", NewUser.Document),
-                new Claim("Email", NewUser.Email)
-            };
-
-        var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var claimsIdentity = _authService.SetUserClaims(NewUser);
 
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
