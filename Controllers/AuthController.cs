@@ -12,12 +12,14 @@ namespace app_bank.Controllers;
 public class AuthController : Controller
 {
     private readonly IHashService _hashService;
+    private readonly IAuthService _authService;
     private readonly DbBankContext _context;
 
     public AuthController(DbBankContext context)
     {
         _hashService = new BCryptService();
         _context = context;
+        _authService = new AuthService(_hashService);
     }
 
     [HttpGet]
@@ -37,27 +39,13 @@ public class AuthController : Controller
         var existingUser = await _context.Users
             .FirstOrDefaultAsync(u => u.Document == model.Username || u.Email == model.Username);
 
-        if (existingUser == null)
+        if(!_authService.isCredentialsValid(model, existingUser))
         {
             ModelState.AddModelError("", "Invalid Credentials");
             return View(model);
         }
 
-        if(!_hashService.HashMatch(model.Password, existingUser.PasswordHash))
-        {
-            ModelState.AddModelError("", "Invalid Credentials");
-            return View(model);
-        }
-
-        var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, existingUser.Id.ToString()),
-                new Claim(ClaimTypes.Name, existingUser.Name),
-                new Claim("Document", existingUser.Document),
-                new Claim("Email", existingUser.Email)
-            };
-
-        var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var claimsIdentity = _authService.SetUserClaims(existingUser!);
 
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,

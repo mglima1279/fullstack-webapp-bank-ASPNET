@@ -12,6 +12,6 @@ public class TransactionDTO
 
     public string? Description { get; set; }
 
-    [Required, DataType(DataType.Password)]
+    [Required, DataType(DataType.Password), MaxLength(6)]
     public required string Pin { get; set; }
 }
