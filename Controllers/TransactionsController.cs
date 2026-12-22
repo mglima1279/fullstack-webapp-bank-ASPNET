@@ -25,24 +25,31 @@ public class TransactionsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var document = User.FindFirstValue("Document");
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         var publicTransactions = await _context.Transactions
         .AsNoTracking()
-        .Where(t => t.FromAccountNavigation.UserNavigation.Document == document ||
-                    t.ToAccountNavigation.UserNavigation.Document == document)
+        .Where(t => t.FromAccountNavigation.User == userId ||
+                    t.ToAccountNavigation.User == userId)
         .Select(t => new PublicTransactionDTO
         {
             Id = t.Id,
             Amount = t.Amount,
             Description = t.Description,
             CreatedAt = t.CreatedAt,
-            Nature = t.FromAccountNavigation.UserNavigation.Document == document
+            Nature = t.FromAccountNavigation.User == userId
                 ? TransactionType.Debit
                 : TransactionType.Credit
         })
         .OrderByDescending(t => t.CreatedAt)
         .ToListAsync();
+
+        var balance = await _context.Accounts
+            .Where(a => a.User == userId)
+            .Select(a => a.Balance)
+            .FirstOrDefaultAsync();
+
+        ViewBag.Balance = balance;
 
         return View(publicTransactions);
     }
@@ -57,11 +64,11 @@ public class TransactionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(TransactionDTO model)
     {
-        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
 
         Account userAccount = await _context.Accounts
             .Include(a => a.UserNavigation)
-            .FirstOrDefaultAsync(a=>a.Id == userId);
+            .FirstOrDefaultAsync(a=>a.User == userId);
 
         if (userAccount!.Balance < model.Amount)
         {
